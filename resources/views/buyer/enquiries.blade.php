@@ -9,18 +9,27 @@
     @else
         <ul class="rows">
             @foreach ($enquiries as $enquiry)
+                {{-- A changed listing waits for approval, so its new title, price and photo stay hidden. --}}
                 @php($listing = $enquiry->listing)
+                @php($isPublic = $listing->isVisibleToPublic())
+                @php($name = $isPublic ? $listing->title : 'Listing not public at the moment')
                 <li class="row">
-                    <div class="row__photo"><x-listing-photo :listing="$listing" /></div>
+                    @if ($isPublic)
+                        <div class="row__photo"><x-listing-photo :listing="$listing" /></div>
+                    @endif
                     <div class="row__main">
                         <h2 class="row__title">
-                            @if ($listing->isVisibleToPublic())
-                                <a href="{{ route('listings.show', $listing) }}" class="hover:underline">{{ $listing->title }}</a>
+                            @if ($isPublic)
+                                <a href="{{ route('listings.show', $listing) }}" class="hover:underline">{{ $name }}</a>
                             @else
-                                {{ $listing->title }}
+                                {{ $name }}
                             @endif
                         </h2>
-                        <p>{{ $listing->formatted_price }}</p>
+                        @if ($isPublic)
+                            <p>{{ $listing->formatted_price }}</p>
+                        @else
+                            <p class="description">You wrote: {{ $enquiry->message }}</p>
+                        @endif
                         <p class="soft small">{{ $listing->category->name }}, {{ $listing->city->name }}</p>
                         <p class="my-1"><x-status-badge :status="$enquiry->status" /></p>
                         @if ($phone = $enquiry->sellerPhone())
@@ -30,17 +39,14 @@
                         @else
                             <p class="soft small">Sent {{ $enquiry->created_at->diffForHumans() }}</p>
                         @endif
-                        @if (! $listing->isVisibleToPublic())
-                            <p class="soft small">This listing is not public at the moment</p>
-                        @endif
                     </div>
                     @if ($phone)
-                        <x-button :href="'tel:+977'.$phone">Call seller<span class="sr-only"> about {{ $listing->title }}</span></x-button>
+                        <x-button :href="'tel:+977'.$phone">Call seller<span class="sr-only"> about {{ $name }}</span></x-button>
                     @elseif ($enquiry->status === App\Enums\EnquiryStatus::Pending)
                         <form method="POST" action="{{ route('buyer.enquiries.destroy', $enquiry) }}" data-confirm="Cancel this enquiry?" data-confirm-yes="Cancel enquiry">
                             @csrf
                             @method('DELETE')
-                            <x-button variant="outline">Cancel<span class="sr-only"> enquiry about {{ $listing->title }}</span></x-button>
+                            <x-button variant="outline">Cancel<span class="sr-only"> enquiry about {{ $name }}</span></x-button>
                         </form>
                     @endif
                 </li>

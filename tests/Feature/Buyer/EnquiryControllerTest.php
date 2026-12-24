@@ -3,8 +3,10 @@
 namespace Tests\Feature\Buyer;
 
 use App\Enums\EnquiryStatus;
+use App\Enums\ListingStatus;
 use App\Models\Enquiry;
 use App\Models\Listing;
+use App\Models\ListingImage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -138,5 +140,22 @@ class EnquiryControllerTest extends TestCase
         }
 
         $this->post(route('buyer.enquiries.store', $listing), ['message' => 'Hello'])->assertTooManyRequests();
+    }
+
+    #[TestWith([ListingStatus::Pending])]
+    #[TestWith([ListingStatus::Rejected])]
+    public function test_unapproved_changes_stay_hidden_from_buyers_who_already_wrote(ListingStatus $status): void
+    {
+        $buyer = User::factory()->create();
+        $listing = Listing::factory()->create(['title' => 'Swapped title', 'price' => 98765, 'status' => $status]);
+        ListingImage::factory()->for($listing)->create(['path' => 'listings/swapped.jpg']);
+        Enquiry::factory()->for($buyer, 'buyer')->for($listing)->create(['message' => 'Is the bike still here?']);
+
+        $response = $this->actingAs($buyer)->get(route('buyer.enquiries.index'));
+
+        $response->assertOk()
+            ->assertSee('Listing not public at the moment')
+            ->assertSee('Is the bike still here?')
+            ->assertDontSee(['Swapped title', '98,765', 'swapped.jpg']);
     }
 }

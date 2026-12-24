@@ -7,11 +7,10 @@ Last updated: 24 December 2026. Update the status section at the end of every se
 
 ## Read this first
 
-- Sessions 2 to 6 are built. All 209 tests pass.
+- Sessions 2 to 6 are built, committed and pushed to `develop`. Session 7 is committed too, and is finished except for deployment. All 213 tests pass.
 - The Kinbech design is approved and applied to every page. Build new pages from the existing components.
 - Address lookup has never run against the real OpenCage, because `OPENCAGE_API_KEY` is still empty.
 - Run `php artisan migrate` after pulling. Session 5 added one migration.
-- Only the first setup commit is on GitHub. Everything else exists only on the owner's laptop until it is committed and pushed.
 
 ## The idea
 
@@ -139,11 +138,11 @@ Run the tests with `php artisan test`. Format PHP with `vendor/bin/pint --dirty`
 | 4. Buyers and admin | Favourites, enquiries, approvals, categories, users | Built and tested. Done |
 | 5. Interactive features | Live search, filters, address lookup, near me, camera | Built and tested. Needs an OpenCage key |
 | 6. Design and security | Remaining page designs, error pages, access checks, sample listings | Built and tested. Not deployed |
-| 7. Finish | Bug fixes, README, final testing, deployment, viva practice | Not started |
+| 7. Finish | Bug fixes, README, final testing, deployment, viva practice | Built and tested. Not deployed |
 
 ## Where the work stopped
 
-Session 6 is finished. Session 7 is next: bug fixes, README, final testing and deployment. Sessions 2 to 6 are still not committed.
+Session 7 is finished except for deployment. The README steps were followed on a fresh copy, and the site was checked with production settings. Next: the OpenCage key, GitHub Issues and the college server.
 
 **Good to know**
 
@@ -164,6 +163,11 @@ Session 6 is finished. Session 7 is next: bug fixes, README, final testing and d
 - `RouteAccessTest` checks every named route. A new public route must be added to its list.
 - Give every `throttle` a name, as in `throttle:10,1,enquiries`. Without one, a user's limits share a counter.
 - `.needs-js` hides controls that need JavaScript. Use it on every such control.
+- The site uses Nepal time (`timezone` in `config/app.php`). Records saved before 24 December, 20:20 hold UTC times and look 5 h 45 min older.
+- A buyer's enquiries page hides the title, price and photo of a listing that is not public. Keep that rule on any new page that shows listings.
+- After `php artisan optimize`, run it again when `.env` changes, or `php artisan optimize:clear` to go back.
+- Do not remove `APP_CONFIG_CACHE` from `phpunit.xml`. Without it, tests run with cached settings empty the real database.
+- On Windows the first visit to each page after `optimize` compiles its view again, because of `\` and `/` in the path. Linux does not have this.
 - With `APP_DEBUG=true` Laravel shows its own debug page instead of the 500 page.
 - "Post a listing" in the header comes from `postUrl()` in `AppServiceProvider`. Buyers and admins do not get it.
 
@@ -171,7 +175,9 @@ Session 6 is finished. Session 7 is next: bug fixes, README, final testing and d
 
 - [x] Design approved and applied to all pages (Google Stitch design, 24 December)
 - [ ] Get a free key from opencagedata.com, put it in `.env`, and try Find this address with a real address
-- [ ] Commit Session 2, 3, 4, 5 and 6 work, grouped by session
+- [x] Commit Session 2, 3, 4, 5 and 6 work, grouped by session, and push it to `develop`
+- [x] Commit and push Session 7
+- [ ] Create GitHub Issues, labels and milestones
 
 ### Session 5
 
@@ -190,7 +196,9 @@ Session 6 is finished. Session 7 is next: bug fixes, README, final testing and d
 - [x] Test at 360, 768 and 1280px, by keyboard only, with reduced motion, and without JavaScript
 - [x] Security checks and sample listings
 - [ ] Try the site on a real phone
-- [ ] README, final testing and deployment
+- [x] README, tried on a fresh copy
+- [x] Final testing, also with production settings
+- [ ] Deployment
 
 ## Decisions already made
 

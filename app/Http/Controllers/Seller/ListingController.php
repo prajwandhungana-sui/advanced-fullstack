@@ -42,14 +42,17 @@ class ListingController extends Controller
      */
     public function create(Request $request): View
     {
-        if (! $request->filled('category')) {
+        $slug = $request->query('category');
+
+        // A changed address can hold a list instead of one category.
+        if (! is_string($slug)) {
             return view('seller.listings.choose-category', [
                 'categories' => Category::orderBy('name')->get(),
             ]);
         }
 
         return view('seller.listings.create', [
-            'category' => Category::where('slug', $request->string('category')->toString())->firstOrFail(),
+            'category' => Category::where('slug', $slug)->firstOrFail(),
             'cities' => City::orderBy('name')->get(),
         ]);
     }

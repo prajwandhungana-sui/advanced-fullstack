@@ -53,6 +53,16 @@ class ListingControllerTest extends TestCase
         $this->get(route('seller.listings.create', ['category' => 'boats']))->assertNotFound();
     }
 
+    public function test_form_asks_for_a_category_when_the_address_holds_a_list(): void
+    {
+        Category::factory()->bike()->create();
+        $seller = User::factory()->seller()->create();
+
+        $response = $this->actingAs($seller)->get('/seller/listings/create?category[]=bike');
+
+        $response->assertOk()->assertSee('What are you listing?');
+    }
+
     public function test_seller_can_post_a_bike_with_photos(): void
     {
         $seller = User::factory()->seller()->create();

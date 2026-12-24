@@ -9,6 +9,7 @@ use App\Models\Enquiry;
 use App\Models\Listing;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -258,5 +259,13 @@ class ListingControllerTest extends TestCase
         $listing->images()->create(['path' => 'listings/full.jpg']);
 
         $this->get(route('listings.index'))->assertSee('listings/full.jpg');
+    }
+
+    public function test_dates_follow_the_clock_in_nepal(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-23 21:00', 'UTC'));
+        $listing = Listing::factory()->approved()->create();
+
+        $this->get(route('listings.show', $listing))->assertSee('on 24 December 2026');
     }
 }

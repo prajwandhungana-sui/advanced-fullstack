@@ -1,58 +1,118 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Kinbech
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Kinbech (किनबेच, "buy and sell") is a local marketplace for three cities in Nepal: Biratnagar, Kathmandu and Pokhara. Sellers post rooms, flats, land, second-hand bikes and electronics. Buyers search, save listings and write to the seller.
 
-## About Laravel
+Today people do this through scattered Facebook groups and brokers. Kinbech puts the listings in one place, organised by city, and an administrator checks each one before it is public.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Coursework for 6CS056 Advanced Full Stack Development, Assessment 1.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Role | Can do |
+|---|---|
+| Visitor | Browse and search approved listings |
+| Buyer | Save listings, send and cancel enquiries |
+| Seller | Post, edit and delete own listings, accept or decline enquiries, mark as sold or rented |
+| Admin | Approve or reject listings, manage categories, suspend users |
 
-## Learning Laravel
+- **Live search and filters** by words, city, category, price, and sale or rent, without reloading the page
+- **Near me** sorts listings by distance, using the browser's location
+- **Camera** takes listing photos inside the page, and the browser shrinks them before upload
+- **Address lookup** with the OpenCage geocoding API, with cached answers
+- **Private phone numbers:** a buyer sees the seller's number only after the seller accepts their enquiry
+- **Works without JavaScript**, by keyboard, and from 360px screens upwards
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Built with
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Laravel 13, PHP 8.3 or newer, MySQL or MariaDB, Blade, Tailwind CSS 4, plain JavaScript with the Fetch API, Vite and PHPUnit.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Set up
 
-## Agentic Development
+You need PHP 8.3 or newer, Composer, Node.js and MySQL.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+1. Create an empty MySQL database.
+2. Install the packages and create the settings file:
 
-```bash
-composer require laravel/boost --dev
+   ```sh
+   composer install
+   npm install
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-php artisan boost:install
+3. In `.env`, fill in the `DB_` values, `ADMIN_EMAIL`, and an `ADMIN_PASSWORD` of at least 12 characters. `OPENCAGE_API_KEY` is optional: without a [free key](https://opencagedata.com), listings can still be posted, but addresses are not found on the map.
+4. Create the tables and the admin account, then start the site:
+
+   ```sh
+   php artisan migrate --seed
+   php artisan storage:link
+   npm run build
+   php artisan serve
+   ```
+
+Open http://localhost:8000 and log in with the admin details from `.env`.
+
+### Sample data
+
+```sh
+php artisan db:seed --class=SampleDataSeeder
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+This adds 20 listings, three sellers and two buyers. It can be run again safely, and it refuses to run in production. Every sample account has the password `sample-pass-1`:
 
-## Contributing
+| Role | Email |
+|---|---|
+| Seller | `seller.biratnagar@example.com`, `seller.kathmandu@example.com`, `seller.pokhara@example.com` |
+| Buyer | `buyer.biratnagar@example.com`, `buyer.kathmandu@example.com` |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Tests
 
-## Code of Conduct
+```sh
+php artisan test
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The tests use a temporary in-memory database, so they never touch your data. They need no internet and no API key.
 
-## Security Vulnerabilities
+## Database
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```mermaid
+erDiagram
+    cities ||--o{ users : "home of"
+    cities ||--o{ listings : "located in"
+    categories ||--o{ listings : groups
+    users ||--o{ listings : "posts (seller)"
+    listings ||--o{ listing_images : has
+    listings ||--o{ enquiries : receives
+    users ||--o{ enquiries : "sends (buyer)"
+    users ||--o{ favourites : saves
+    listings ||--o{ favourites : "saved as"
+```
 
-## License
+## Where things are
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Path | What it holds |
+|---|---|
+| `routes/web.php` | All routes, grouped by role |
+| `app/Http/Controllers` | One folder per role: `Auth`, `Buyer`, `Seller`, `Admin` |
+| `app/Http/Requests` | Form validation |
+| `app/Policies` | Who may view, edit or delete a record |
+| `app/Services/AddressLookup.php` | OpenCage requests, cache and error handling |
+| `config/marketplace.php` | The extra fields of each category, and the photo limit |
+| `resources/views/components` | Reusable Blade components |
+| `resources/js` | One small file per interactive feature |
+| `tests/Feature` | Tests, in the same folders as the code they check |
+| `docs/wireframes` | Flows and wireframes. Open `index.html` in a browser |
+
+## Security
+
+- Every page and action checks the login, the role and the owner on the server
+- All forms are validated on the server and protected against CSRF, and all output is escaped
+- Uploads are checked by content, limited to JPG, PNG and WebP, and stored under random names
+- Login, signup, enquiries, posting and address lookups have rate limits
+- Passwords are hashed, and keys stay in `.env`, which is not in Git
+
+## Known limits
+
+- There is no password reset or email verification
+- There are no payments, chat or delivery, and land ownership is not checked. Land pages tell buyers to check the documents themselves
+- Photos sent without JavaScript are not shrunk and keep their hidden details, such as GPS position
