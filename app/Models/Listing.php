@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * The owner and status are left out of the fillable attributes so that a
+ * The owner, status and rejection reason are left out of the fillable attributes so that a
  * seller can never approve or reassign a listing through a form.
  */
 #[Fillable([
@@ -81,25 +81,113 @@ class Listing extends Model
     }
 
     /**
-     * Only listings that the public may see.
+     * Listings that are open to buyers now.
      *
      * @param  Builder<Listing>  $query
      */
     #[Scope]
     protected function approved(Builder $query): void
     {
-        $query->where('status', ListingStatus::Approved);
+        $query->where('status', ListingStatus::Approved)->fromActiveSeller();
     }
 
     /**
-     * The price with South Asian digit grouping, such as "Rs 12,50,000".
+     * Listings with a public page: approved ones, and those since sold or rented.
+     *
+     * @param  Builder<Listing>  $query
+     */
+    #[Scope]
+    protected function visibleToPublic(Builder $query): void
+    {
+        $query->whereIn('status', [ListingStatus::Approved, ListingStatus::Sold, ListingStatus::Rented])->fromActiveSeller();
+    }
+
+    /**
+     * Listings waiting for an admin.
+     *
+     * @param  Builder<Listing>  $query
+     */
+    #[Scope]
+    protected function awaitingReview(Builder $query): void
+    {
+        $query->where('status', ListingStatus::Pending)->fromActiveSeller();
+    }
+
+    /**
+     * Leave out listings whose seller is suspended.
+     *
+     * @param  Builder<Listing>  $query
+     */
+    #[Scope]
+    protected function fromActiveSeller(Builder $query): void
+    {
+        $query->whereHas('seller', fn (Builder $seller) => $seller->whereNull('suspended_at'));
+    }
+
+    /**
+     * Put the nearest listings first. Listings without coordinates count
+     * from the centre of their city.
+     *
+     * This treats the ground as flat, which is accurate enough inside Nepal.
+     * A degree of longitude is shorter than a degree of latitude, and the
+     * cosine corrects that. The order is the same with or without the square
+     * root, so it is left out.
+     *
+     * @param  Builder<Listing>  $query
+     */
+    #[Scope]
+    protected function nearestTo(Builder $query, float $latitude, float $longitude): void
+    {
+        $north = 'coalesce(listings.latitude, (select cities.latitude from cities where cities.id = listings.city_id)) - ?';
+        $east = '(coalesce(listings.longitude, (select cities.longitude from cities where cities.id = listings.city_id)) - ?) * ?';
+        $shrink = cos(deg2rad($latitude));
+
+        $query->orderByRaw(
+            "({$north}) * ({$north}) + ({$east}) * ({$east})",
+            [$latitude, $latitude, $longitude, $shrink, $longitude, $shrink],
+        );
+    }
+
+    /**
+     * How far away this listing is, or its city centre if the exact place is
+     * not known.
+     */
+    public function distanceInKm(float $latitude, float $longitude): float
+    {
+        return City::kmBetween(
+            $this->latitude ?? $this->city->latitude,
+            $this->longitude ?? $this->city->longitude,
+            $latitude,
+            $longitude,
+        );
+    }
+
+    /**
+     * The same rule as the visibleToPublic scope, for one loaded listing.
+     */
+    public function isVisibleToPublic(): bool
+    {
+        return ($this->status === ListingStatus::Approved || $this->status->isClosed())
+            && ! $this->seller->isSuspended();
+    }
+
+    /**
+     * An amount with South Asian digit grouping, such as "Rs 12,50,000".
+     */
+    public static function formatRupees(int $amount): string
+    {
+        return 'Rs '.preg_replace('/(?<=\d)(?=(\d{2})*\d{3}$)/', ',', (string) $amount);
+    }
+
+    /**
+     * The price ready for display.
      *
      * @return Attribute<string, never>
      */
     protected function formattedPrice(): Attribute
     {
         return Attribute::get(function (): string {
-            $price = 'Rs '.preg_replace('/(?<=\d)(?=(\d{2})*\d{3}$)/', ',', (string) $this->price);
+            $price = self::formatRupees($this->price);
 
             return $this->type === ListingType::Rent ? $price.' per month' : $price;
         });

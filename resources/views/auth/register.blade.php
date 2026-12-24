@@ -1,16 +1,20 @@
 <x-layouts.app title="Sign up">
-    <div class="mx-auto flex w-full max-w-md flex-col gap-6">
-        <h1 class="text-3xl font-semibold">Create an account</h1>
+    <div class="narrow stack">
+        @if ($listing)
+            <p class="notice">Sign up to save or send an enquiry. You will come back to <strong>{{ $listing->title }}</strong>.</p>
+        @endif
 
-        <form method="POST" action="{{ route('register.store') }}" class="flex flex-col gap-5">
+        <h1>Create an account</h1>
+
+        <form method="POST" action="{{ route('register.store') }}" class="panel">
             @csrf
 
             <fieldset class="flex flex-col gap-2" @error('role') aria-describedby="role-error" @enderror>
-                <legend class="mb-2 font-medium">I want to</legend>
-                <div class="grid grid-cols-2 gap-3">
+                <legend class="mb-2 font-bold">I want to</legend>
+                <div class="choices">
                     @foreach (['buyer' => 'Buy or rent', 'seller' => 'Sell or let'] as $role => $label)
-                        <label class="flex cursor-pointer items-center gap-2 rounded-md border border-stone-400 bg-white px-3 py-3 has-checked:border-brand has-checked:bg-brand-light">
-                            <input type="radio" name="role" value="{{ $role }}" class="size-5 accent-brand" required @checked(old('role') === $role)>
+                        <label class="choice">
+                            <input type="radio" name="role" value="{{ $role }}" required @checked(old('role', request()->query('role')) === $role)>
                             {{ $label }}
                         </label>
                     @endforeach
@@ -30,6 +34,6 @@
             <x-button>Create account</x-button>
         </form>
 
-        <p>Already have an account? <a href="{{ route('login') }}" class="font-medium text-brand underline">Log in</a></p>
+        <p>Already have an account? <a href="{{ route('login', array_filter(['listing' => $listing?->id])) }}" class="text-link">Log in</a></p>
     </div>
 </x-layouts.app>

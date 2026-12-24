@@ -8,6 +8,9 @@ use App\Http\Requests\Seller\ListingRequest;
 use App\Models\Category;
 use App\Models\City;
 use App\Models\Listing;
+use App\Models\ListingImage;
+use App\Services\AddressLookup;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -18,6 +21,8 @@ use Illuminate\View\View;
 
 class ListingController extends Controller
 {
+    public function __construct(private AddressLookup $addressLookup) {}
+
     /**
      * Show the seller's own listings.
      */
@@ -54,12 +59,13 @@ class ListingController extends Controller
      */
     public function store(ListingRequest $request): RedirectResponse
     {
-        DB::transaction(function () use ($request): void {
-            $listing = $request->user()->listings()->make($request->listingAttributes());
-            $listing->status = ListingStatus::Pending;
-            $listing->save();
+        $listing = $request->user()->listings()->make($request->listingAttributes());
+        $listing->status = ListingStatus::Pending;
+        $this->locate($listing);
 
-            $this->storePhotos($listing, $request->file('photos', []));
+        DB::transaction(function () use ($request, $listing): void {
+            $listing->save();
+            $this->storePhotos($listing, $request);
         });
 
         return redirect()
@@ -88,16 +94,26 @@ class ListingController extends Controller
     {
         $removedImages = $listing->images()->whereKey($request->validated('remove_photos', []))->get();
 
+        $listing->fill($request->listingAttributes());
+        $listing->status = ListingStatus::Pending;
+        $listing->rejection_reason = null;
+
+        if ($listing->isDirty(['address', 'city_id']) || $listing->latitude === null) {
+            $this->locate($listing);
+        }
+
         DB::transaction(function () use ($request, $listing, $removedImages): void {
-            $listing->fill($request->listingAttributes());
-            $listing->status = ListingStatus::Pending;
             $listing->save();
 
+            // Changing only photos would leave the listing's own row as it
+            // was, and an admin with the page open must see that it changed.
+            $listing->touch();
+
             $listing->images()->whereKey($removedImages->modelKeys())->delete();
-            $this->storePhotos($listing, $request->file('photos', []));
+            $this->storePhotos($listing, $request);
         });
 
-        Storage::disk('public')->delete($removedImages->pluck('path')->all());
+        $this->deleteFiles($removedImages);
 
         return redirect()
             ->route('seller.listings.index')
@@ -111,9 +127,9 @@ class ListingController extends Controller
     {
         Gate::authorize('delete', $listing);
 
-        $paths = $listing->images()->pluck('path')->all();
+        $images = $listing->images()->get();
         $listing->delete();
-        Storage::disk('public')->delete($paths);
+        $this->deleteFiles($images);
 
         return redirect()
             ->route('seller.listings.index')
@@ -121,12 +137,44 @@ class ListingController extends Controller
     }
 
     /**
-     * @param  array<int, UploadedFile>  $photos
+     * Save the coordinates of the address, or none if it cannot be found.
+     * This runs before the transaction, so a slow answer never locks tables.
      */
-    private function storePhotos(Listing $listing, array $photos): void
+    private function locate(Listing $listing): void
     {
-        foreach ($photos as $photo) {
-            $listing->images()->create(['path' => $photo->store('listings', 'public')]);
+        $place = $this->addressLookup->find($listing->address, City::findOrFail($listing->city_id));
+
+        $listing->latitude = $place['latitude'] ?? null;
+        $listing->longitude = $place['longitude'] ?? null;
+    }
+
+    /**
+     * The browser sends a small copy of each photo in the same order. If the
+     * numbers differ, the copies cannot be matched and are not used.
+     */
+    private function storePhotos(Listing $listing, ListingRequest $request): void
+    {
+        /** @var list<UploadedFile> $photos */
+        $photos = array_values($request->file('photos', []));
+        /** @var list<UploadedFile> $thumbnails */
+        $thumbnails = array_values($request->file('thumbnails', []));
+        $hasThumbnails = count($thumbnails) === count($photos);
+
+        foreach ($photos as $index => $photo) {
+            $listing->images()->create([
+                'path' => $photo->store('listings', 'public'),
+                'thumbnail_path' => $hasThumbnails ? $thumbnails[$index]->store('listings/thumbnails', 'public') : null,
+            ]);
         }
+    }
+
+    /**
+     * @param  Collection<int, ListingImage>  $images
+     */
+    private function deleteFiles(Collection $images): void
+    {
+        Storage::disk('public')->delete(
+            $images->flatMap(fn (ListingImage $image): array => [$image->path, $image->thumbnail_path])->filter()->all(),
+        );
     }
 }

@@ -1,47 +1,74 @@
-@props(['title'])
+@props(['title', 'hero' => null])
 
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @if ($accountCity) data-city="{{ $accountCity }}" @endif>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{{ $title }} | {{ config('app.name') }}</title>
+        {{-- Runs before the first paint, so the saved city colour never flashes. --}}
+        <script>
+            (function (root) {
+                root.classList.add('js');
+                try {
+                    var city = localStorage.getItem('marketplace.city');
+                    if (city === 'all') root.removeAttribute('data-city');
+                    else if (city) root.setAttribute('data-city', city);
+                } catch (error) {}
+            })(document.documentElement);
+        </script>
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+        <link rel="apple-touch-icon" href="{{ asset('images/kinbech-icon.png') }}">
+        <meta name="theme-color" content="#0b6478">
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="flex min-h-screen flex-col bg-stone-50 font-sans text-stone-900 antialiased">
-        <a href="#main" class="sr-only focus:not-sr-only focus:p-4">Skip to content</a>
+    <body>
+        <a href="#main" class="skip-link">Skip to content</a>
 
-        <header class="border-b border-stone-200 bg-white">
-            <nav aria-label="Main" class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-                <a href="{{ route('home') }}" class="text-lg font-semibold text-brand">{{ config('app.name') }}</a>
+        <header class="site-header on-accent">
+            <div class="wrap site-header__inner">
+                <a href="{{ route('home') }}" class="site-name"><img src="{{ asset('images/kinbech-logo.webp') }}" alt="{{ config('app.name') }}" width="383" height="160"></a>
 
-                <div class="flex flex-wrap items-center gap-x-2">
-                    <a href="{{ route('listings.index') }}" class="rounded-md px-3 py-2 font-medium hover:bg-stone-100">Browse</a>
+                <nav class="site-nav" aria-label="Main">
+                    @foreach ($navigation as $routeName => $label)
+                        <a href="{{ route($routeName) }}" @if (request()->routeIs($routeName)) aria-current="page" @endif>{{ $label }}</a>
+                    @endforeach
                     @auth
-                        <a href="{{ route('dashboard') }}" class="rounded-md px-3 py-2 font-medium hover:bg-stone-100">Dashboard</a>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
-                            <button type="submit" class="cursor-pointer rounded-md px-3 py-2 font-medium hover:bg-stone-100">Log out</button>
+                            <button type="submit">Log out</button>
                         </form>
-                    @else
-                        <a href="{{ route('login') }}" class="rounded-md px-3 py-2 font-medium hover:bg-stone-100">Log in</a>
-                        <a href="{{ route('register') }}" class="rounded-md bg-brand px-3 py-2 font-medium text-white hover:bg-brand-dark">Sign up</a>
                     @endauth
-                </div>
-            </nav>
+                </nav>
+
+                @if ($postUrl)
+                    <x-button :href="$postUrl" variant="highlight" class="site-header__action">Post a listing</x-button>
+                @endif
+            </div>
         </header>
 
-        <main id="main" class="mx-auto flex w-full max-w-6xl grow flex-col gap-6 px-4 py-8">
+        {{ $hero }}
+
+        <main id="main" class="wrap page">
             @if (session('status'))
-                <p role="status" class="rounded-md bg-brand-light px-4 py-3 text-brand-dark">{{ session('status') }}</p>
+                <x-toast>{{ session('status') }}</x-toast>
+            @endif
+            @if (session('error'))
+                <x-toast type="error">{{ session('error') }}</x-toast>
             @endif
 
             {{ $slot }}
         </main>
 
-        <footer class="border-t border-stone-200 px-4 py-6 text-center text-sm text-stone-600">
-            Rooms, flats, land, bikes and electronics in Biratnagar, Kathmandu and Pokhara
+        <footer class="site-footer">
+            <div class="wrap">
+                <p lang="ne">कोठादेखि जग्गासम्म, सबै एकै ठाउँमा</p>
+                <p>{{ config('app.name') }}. Rooms, flats, land, bikes and electronics in Biratnagar, Kathmandu and Pokhara.</p>
+            </div>
         </footer>
+
+        <div class="toast-region" data-toasts aria-live="polite"></div>
+        <x-confirm-dialog />
     </body>
 </html>

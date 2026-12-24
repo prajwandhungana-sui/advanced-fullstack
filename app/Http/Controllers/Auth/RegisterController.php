@@ -8,17 +8,21 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\City;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class RegisterController extends Controller
 {
+    use ReturnsToListing;
+
     /**
      * Show the signup form.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
         return view('auth.register', [
+            'listing' => $this->rememberListing($request),
             'cities' => City::orderBy('name')->get(),
         ]);
     }
@@ -36,7 +40,7 @@ class RegisterController extends Controller
         $request->session()->regenerate();
 
         return redirect()
-            ->route('dashboard')
+            ->intended(route('dashboard'))
             ->with('status', "Welcome, {$user->name}. Your account is ready.");
     }
 }

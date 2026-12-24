@@ -15,8 +15,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * The role is left out of the fillable attributes so that it can only be set
- * deliberately, never by extra fields in a submitted form.
+ * The role and suspension are left out of the fillable attributes so that they
+ * can only be set deliberately, never by extra fields in a submitted form.
  */
 #[Fillable(['name', 'email', 'password', 'phone', 'city_id'])]
 #[Hidden(['password', 'remember_token', 'phone'])]
@@ -24,6 +24,17 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    public const string SUSPENDED_MESSAGE = 'This account is suspended. Contact the administrator.';
+
+    /**
+     * New users are not suspended, also before they are reloaded.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'suspended_at' => null,
+    ];
 
     /**
      * @return BelongsTo<City, $this>
@@ -63,6 +74,23 @@ class User extends Authenticatable
         return $this->belongsToMany(Listing::class, 'favourites')->withTimestamps();
     }
 
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    /**
+     * The listings to show as already saved. Only buyers can save.
+     *
+     * @return list<int>
+     */
+    public function savedListingIds(): array
+    {
+        return $this->role === UserRole::Buyer
+            ? $this->favourites()->pluck('listings.id')->all()
+            : [];
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -74,6 +102,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'suspended_at' => 'datetime',
         ];
     }
 }

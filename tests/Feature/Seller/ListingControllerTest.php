@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Testing\File;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -252,5 +253,147 @@ class ListingControllerTest extends TestCase
             'details' => ['brand' => 'Yamaha', 'model' => 'FZ', 'year' => 2020, 'kilometres' => 15000, 'condition' => 'good'],
             ...$overrides,
         ];
+    }
+
+    public function test_editing_a_rejected_listing_clears_the_reason_and_marks_it_as_changed(): void
+    {
+        $listing = Listing::factory()->create([
+            'status' => ListingStatus::Rejected,
+            'rejection_reason' => 'Blurred photos',
+            'updated_at' => now()->subDay(),
+        ]);
+
+        $this->actingAs($listing->seller)->put(route('seller.listings.update', $listing), [
+            'title' => $listing->title,
+            'description' => $listing->description,
+            'type' => 'sale',
+            'price' => $listing->price,
+            'city_id' => $listing->city_id,
+            'address' => $listing->address,
+        ])->assertRedirect(route('seller.listings.index'));
+
+        $listing->refresh();
+        $this->assertSame(ListingStatus::Pending, $listing->status);
+        $this->assertNull($listing->rejection_reason);
+        $this->assertTrue($listing->updated_at->isToday());
+    }
+
+    public function test_changing_only_photos_marks_the_listing_as_changed(): void
+    {
+        Storage::fake('public');
+        $listing = Listing::factory()->create(['updated_at' => now()->subDay()]);
+        $image = $listing->images()->create(['path' => 'listings/old.jpg']);
+
+        $this->actingAs($listing->seller)->put(route('seller.listings.update', $listing), [
+            'title' => $listing->title,
+            'description' => $listing->description,
+            'type' => 'sale',
+            'price' => $listing->price,
+            'city_id' => $listing->city_id,
+            'address' => $listing->address,
+            'remove_photos' => [$image->id],
+        ])->assertRedirect(route('seller.listings.index'));
+
+        $this->assertModelMissing($image);
+        $this->assertTrue($listing->refresh()->updated_at->isToday());
+    }
+
+    public function test_saves_the_small_copy_of_each_photo(): void
+    {
+        $this->actingAs(User::factory()->seller()->create())->post(route('seller.listings.store'), $this->bikeInput([
+            'photos' => [$this->photo('front.jpg'), $this->photo('side.jpg')],
+            'thumbnails' => [$this->photo('front.jpg'), $this->photo('side.jpg')],
+        ]))->assertSessionHasNoErrors();
+
+        $thumbnails = Listing::sole()->images->pluck('thumbnail_path')->filter()->unique();
+        $this->assertCount(2, $thumbnails);
+        Storage::disk('public')->assertExists($thumbnails->all());
+    }
+
+    public function test_small_copies_that_do_not_match_the_photos_are_not_used(): void
+    {
+        $this->actingAs(User::factory()->seller()->create())->post(route('seller.listings.store'), $this->bikeInput([
+            'photos' => [$this->photo('front.jpg'), $this->photo('side.jpg')],
+            'thumbnails' => [$this->photo('front.jpg')],
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertSame([null, null], Listing::sole()->images->pluck('thumbnail_path')->all());
+    }
+
+    public function test_rejects_a_small_copy_that_is_not_a_small_image(): void
+    {
+        $this->actingAs(User::factory()->seller()->create())->post(route('seller.listings.store'), $this->bikeInput([
+            'photos' => [$this->photo('front.jpg'), $this->photo('side.jpg')],
+            'thumbnails' => [UploadedFile::fake()->create('shell.php', 5, 'text/x-php'), $this->photo('big.jpg')->size(201)],
+        ]))->assertSessionHasErrors(['thumbnails.0', 'thumbnails.1']);
+
+        $this->assertDatabaseEmpty('listings');
+    }
+
+    public function test_deleting_a_listing_also_removes_the_small_copies(): void
+    {
+        $listing = $this->bikeListing();
+        $listing->images()->create(['path' => 'listings/a.jpg', 'thumbnail_path' => 'listings/thumbnails/a.jpg']);
+        Storage::disk('public')->put('listings/thumbnails/a.jpg', 'x');
+
+        $this->actingAs($listing->seller)->delete(route('seller.listings.destroy', $listing));
+
+        Storage::disk('public')->assertMissing('listings/thumbnails/a.jpg');
+    }
+
+    public function test_posting_saves_coordinates_found_by_the_server_and_ignores_sent_ones(): void
+    {
+        $this->fakeAddress(26.4610, 87.2800);
+
+        $this->actingAs(User::factory()->seller()->create())->post(route('seller.listings.store'), $this->bikeInput([
+            'city_id' => $this->biratnagar()->id,
+            'latitude' => 1,
+            'longitude' => 1,
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertSame([26.461, 87.28], [Listing::sole()->latitude, Listing::sole()->longitude]);
+    }
+
+    public function test_listing_is_posted_without_coordinates_when_the_lookup_fails(): void
+    {
+        config(['services.opencage.key' => 'secret-key']);
+        Http::fake(['api.opencagedata.com/*' => Http::failedConnection()]);
+
+        $this->actingAs(User::factory()->seller()->create())
+            ->post(route('seller.listings.store'), $this->bikeInput())
+            ->assertRedirect(route('seller.listings.index'));
+
+        $this->assertNull(Listing::sole()->latitude);
+    }
+
+    public function test_editing_looks_up_the_place_again_only_when_the_address_changes(): void
+    {
+        $this->fakeAddress(26.4700, 87.2900);
+        $listing = $this->bikeListing();
+        $listing->update(['city_id' => $this->biratnagar()->id, 'address' => 'Traffic Chowk', 'latitude' => 26.4610, 'longitude' => 87.2800]);
+        $input = $this->bikeInput(['category_id' => $listing->category_id, 'city_id' => $listing->city_id]);
+        $this->actingAs($listing->seller);
+
+        $this->put(route('seller.listings.update', $listing), $input)->assertSessionHasNoErrors();
+        Http::assertNothingSent();
+        $this->assertSame(26.461, $listing->refresh()->latitude);
+
+        $this->put(route('seller.listings.update', $listing), [...$input, 'address' => 'Rani'])->assertSessionHasNoErrors();
+        $this->assertSame(26.47, $listing->refresh()->latitude);
+    }
+
+    private function biratnagar(): City
+    {
+        return City::factory()->create(['name' => 'Biratnagar', 'latitude' => 26.4525, 'longitude' => 87.2718]);
+    }
+
+    private function fakeAddress(float $latitude, float $longitude): void
+    {
+        config(['services.opencage.key' => 'secret-key']);
+        Http::fake(['api.opencagedata.com/*' => Http::response(['results' => [[
+            'formatted' => 'A place',
+            'geometry' => ['lat' => $latitude, 'lng' => $longitude],
+            'components' => ['_type' => 'road'],
+        ]]])]);
     }
 }

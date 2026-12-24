@@ -32,6 +32,34 @@ class Enquiry extends Model
     }
 
     /**
+     * Answer or cancel a waiting enquiry. The status is checked by the same
+     * query that changes it, so the buyer and seller cannot both succeed.
+     */
+    public function changeStatusFromPending(EnquiryStatus $status): bool
+    {
+        $wasPending = static::whereKey($this->getKey())
+            ->where('status', EnquiryStatus::Pending)
+            ->update(['status' => $status]) === 1;
+
+        $this->refresh();
+
+        return $wasPending;
+    }
+
+    /**
+     * The seller's number, only once they have accepted. Pages must use this
+     * instead of reading the phone from the seller.
+     */
+    public function sellerPhone(): ?string
+    {
+        $seller = $this->listing->seller;
+
+        return $this->status === EnquiryStatus::Accepted && ! $seller->isSuspended()
+            ? $seller->phone
+            : null;
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

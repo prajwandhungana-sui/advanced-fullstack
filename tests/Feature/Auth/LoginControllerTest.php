@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Listing;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -65,6 +66,36 @@ class LoginControllerTest extends TestCase
         $response = $this->actingAs(User::factory()->create())->post(route('logout'));
 
         $response->assertRedirect(route('home'));
+        $this->assertGuest();
+    }
+
+    public function test_visitor_returns_to_the_listing_they_came_from(): void
+    {
+        $listing = Listing::factory()->approved()->create(['title' => 'Red scooter']);
+        $user = User::factory()->create();
+
+        $this->get(route('login', ['listing' => $listing->id]))->assertOk()->assertSee('Red scooter');
+        $response = $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+
+        $response->assertRedirect(route('listings.show', $listing));
+    }
+
+    public function test_login_page_does_not_reveal_a_pending_listing(): void
+    {
+        $listing = Listing::factory()->create(['title' => 'Secret scooter']);
+
+        $this->get(route('login', ['listing' => $listing->id]))->assertOk()->assertDontSee('Secret scooter');
+    }
+
+    public function test_suspended_user_is_told_why_only_with_the_right_password(): void
+    {
+        $user = User::factory()->suspended()->create();
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'wrong'])
+            ->assertSessionHasErrors(['email' => 'These credentials do not match our records.']);
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+            ->assertSessionHasErrors(['email' => User::SUSPENDED_MESSAGE]);
+
         $this->assertGuest();
     }
 }

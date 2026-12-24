@@ -69,4 +69,14 @@ class UserFactory extends Factory
             'city_id' => null,
         ]);
     }
+
+    /**
+     * Indicate that an admin has suspended the user.
+     */
+    public function suspended(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'suspended_at' => now(),
+        ]);
+    }
 }

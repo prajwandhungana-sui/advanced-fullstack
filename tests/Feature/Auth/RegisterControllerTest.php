@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Enums\UserRole;
 use App\Models\City;
+use App\Models\Listing;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -126,5 +127,22 @@ class RegisterControllerTest extends TestCase
             'password_confirmation' => 'secret123',
             ...$overrides,
         ];
+    }
+
+    public function test_new_buyer_returns_to_the_listing_they_came_from(): void
+    {
+        $listing = Listing::factory()->approved()->create();
+
+        $this->get(route('register', ['listing' => $listing->id]))->assertOk();
+        $response = $this->post(route('register.store'), [
+            'name' => 'Sita Rai',
+            'email' => 'sita@example.com',
+            'role' => 'buyer',
+            'city_id' => $listing->city_id,
+            'password' => 'password1',
+            'password_confirmation' => 'password1',
+        ]);
+
+        $response->assertRedirect(route('listings.show', $listing));
     }
 }

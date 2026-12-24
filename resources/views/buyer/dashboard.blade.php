@@ -1,11 +1,17 @@
 <x-layouts.app title="Buyer dashboard">
-    <div class="flex flex-col gap-1">
-        <h1 class="text-3xl font-semibold">Hello, {{ $user->name }}</h1>
-        <p class="text-stone-600">Buyer in {{ $user->city?->name }}</p>
+    <div>
+        <h1>Hello, {{ $user->name }}</h1>
+        <p class="soft">Buyer in {{ $user->city?->name }}</p>
     </div>
 
-    <dl class="grid gap-4 sm:grid-cols-2">
+    <dl class="stats">
         <x-stat label="Saved listings" :value="$user->favourites_count" />
         <x-stat label="Enquiries sent" :value="$user->enquiries_count" />
     </dl>
+
+    <div class="cluster">
+        <x-button :href="route('listings.index')">Browse listings</x-button>
+        <x-button :href="route('buyer.favourites.index')" variant="outline">See saved listings</x-button>
+        <x-button :href="route('buyer.enquiries.index')" variant="outline">See enquiries</x-button>
+    </div>
 </x-layouts.app>

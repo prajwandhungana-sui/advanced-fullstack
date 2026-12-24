@@ -11,12 +11,12 @@ use Illuminate\Auth\Access\Response;
 class ListingPolicy
 {
     /**
-     * Anyone may see an approved listing. Others are visible only to their
-     * seller and to admins, and look missing to everyone else.
+     * Anyone may see an approved, sold or rented listing. Others are visible
+     * only to their seller and to admins, and look missing to everyone else.
      */
     public function view(?User $user, Listing $listing): Response
     {
-        $isVisible = $listing->status === ListingStatus::Approved
+        $isVisible = $listing->isVisibleToPublic()
             || $user?->role === UserRole::Admin
             || ($user !== null && $this->owns($user, $listing));
 
@@ -37,6 +37,14 @@ class ListingPolicy
     public function delete(User $user, Listing $listing): bool
     {
         return $this->owns($user, $listing);
+    }
+
+    /**
+     * Sellers may mark their own live listings as sold or rented.
+     */
+    public function close(User $user, Listing $listing): bool
+    {
+        return $this->owns($user, $listing) && $listing->status === ListingStatus::Approved;
     }
 
     private function owns(User $user, Listing $listing): bool

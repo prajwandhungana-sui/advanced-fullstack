@@ -1,30 +1,42 @@
-<x-layouts.app title="Your listings">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-3xl font-semibold">Your listings</h1>
-        <a href="{{ route('seller.listings.create') }}" class="rounded-md bg-brand px-4 py-3 font-medium text-white hover:bg-brand-dark">Post a listing</a>
-    </div>
+<x-layouts.app title="My listings">
+    <h1>My listings</h1>
 
     @if ($listings->isEmpty())
-        <p class="text-stone-700">You have not posted anything yet.</p>
+        <x-empty-state title="No listings yet">
+            <p>You have not posted anything yet.</p>
+            <x-button :href="route('seller.listings.create')" variant="highlight">Post your first listing</x-button>
+        </x-empty-state>
     @else
-        <ul class="flex flex-col divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
+        <ul class="rows">
             @foreach ($listings as $listing)
-                <li class="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-                    <x-listing-photo :listing="$listing" class="aspect-4/3 w-full shrink-0 rounded-md sm:w-32" />
-                    <div class="min-w-0 grow">
-                        <h2 class="font-medium wrap-break-word"><a href="{{ route('listings.show', $listing) }}" class="hover:underline">{{ $listing->title }}</a></h2>
+                <li class="row">
+                    <div class="row__photo"><x-listing-photo :listing="$listing" /></div>
+                    <div class="row__main">
+                        <h2 class="row__title"><a href="{{ route('listings.show', $listing) }}" class="hover:underline">{{ $listing->title }}</a></h2>
                         <p>{{ $listing->formatted_price }}</p>
-                        <p class="text-sm text-stone-600">{{ $listing->category->name }}, {{ $listing->city->name }}</p>
-                        <p class="text-sm font-medium">{{ $listing->status->label() }}</p>
+                        <p class="soft small">{{ $listing->category->name }}, {{ $listing->city->name }}</p>
+                        <p class="my-1"><x-status-badge :status="$listing->status" /></p>
+                        @if ($listing->rejection_reason)
+                            <p>Reason: {{ $listing->rejection_reason }}</p>
+                        @elseif ($listing->status === App\Enums\ListingStatus::Pending)
+                            <p class="soft small">Buyers cannot see this yet</p>
+                        @endif
                     </div>
-                    <div class="flex shrink-0 gap-2">
+                    <div class="cluster">
                         @can('update', $listing)
-                            <a href="{{ route('seller.listings.edit', $listing) }}" class="rounded-md border border-stone-400 px-3 py-2 font-medium hover:bg-stone-100">Edit<span class="sr-only"> {{ $listing->title }}</span></a>
+                            <x-button :href="route('seller.listings.edit', $listing)" variant="outline">Edit<span class="sr-only"> {{ $listing->title }}</span></x-button>
                         @endcan
-                        <form method="POST" action="{{ route('seller.listings.destroy', $listing) }}" data-confirm="Delete this listing and its photos? This cannot be undone.">
+                        @can('close', $listing)
+                            @php($closedWord = $listing->type === App\Enums\ListingType::Rent ? 'rented' : 'sold')
+                            <form method="POST" action="{{ route('seller.closed-listings.store', $listing) }}" data-confirm="Mark this as {{ $closedWord }}? You cannot edit it afterwards." data-confirm-yes="Mark as {{ $closedWord }}">
+                                @csrf
+                                <x-button variant="outline">Mark as {{ $closedWord }}<span class="sr-only">: {{ $listing->title }}</span></x-button>
+                            </form>
+                        @endcan
+                        <form method="POST" action="{{ route('seller.listings.destroy', $listing) }}" data-confirm="Delete this listing and its photos? This cannot be undone." data-confirm-yes="Delete listing">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="cursor-pointer rounded-md border border-red-700 px-3 py-2 font-medium text-red-700 hover:bg-red-50">Delete<span class="sr-only"> {{ $listing->title }}</span></button>
+                            <x-button variant="danger">Delete<span class="sr-only"> {{ $listing->title }}</span></x-button>
                         </form>
                     </div>
                 </li>

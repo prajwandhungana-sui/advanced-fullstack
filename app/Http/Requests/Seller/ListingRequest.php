@@ -42,6 +42,8 @@ class ListingRequest extends FormRequest
             ...$this->detailRules(),
             'photos' => ['array', 'max:'.config('marketplace.max_photos')],
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'thumbnails' => ['array', 'max:'.config('marketplace.max_photos')],
+            'thumbnails.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:200'],
             'remove_photos' => ['array'],
             'remove_photos.*' => ['integer', Rule::exists(ListingImage::class, 'id')->where('listing_id', $this->listing()?->id)],
         ];
@@ -83,6 +85,7 @@ class ListingRequest extends FormRequest
             'photos.*.image' => 'Photos must be JPG, PNG or WebP images.',
             'photos.*.mimes' => 'Photos must be JPG, PNG or WebP images.',
             'photos.*.max' => 'Each photo must be 2 MB or smaller.',
+            'thumbnails.*' => 'The photos could not be prepared. Choose them again.',
             'photos.*.uploaded' => 'A photo could not be uploaded. Each photo must be 2 MB or smaller.',
         ];
     }
@@ -109,7 +112,7 @@ class ListingRequest extends FormRequest
     public function listingAttributes(): array
     {
         return [
-            ...$this->safe()->except(['photos', 'remove_photos', 'details']),
+            ...$this->safe()->except(['photos', 'thumbnails', 'remove_photos', 'details']),
             'details' => $this->validated('details', []),
         ];
     }

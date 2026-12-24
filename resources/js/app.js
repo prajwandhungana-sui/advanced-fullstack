@@ -1,11 +1,27 @@
-import { shrinkPhotosBeforeUpload } from './shrink-photos';
+import { startAddressLookup } from './address-lookup';
+import { startBusyForms } from './busy-forms';
+import { startCityPicker } from './city-theme';
+import { startConfirmDialogs } from './confirm-dialog';
+import { startFavourites } from './favourites';
+import { startFilterSheet } from './filter-sheet';
+import { startGallery } from './gallery';
+import { startLatestListings } from './latest-listings';
+import { startLiveSearch } from './live-search';
+import { startNearMe } from './near-me';
+import { startPhotoPicker } from './photo-picker';
+import { startRevealOnce } from './reveal-once';
+import { startToasts } from './toast';
 
-document.querySelectorAll('[data-shrink-photos]').forEach(shrinkPhotosBeforeUpload);
-
-document.addEventListener('submit', (event) => {
-    const question = event.target.dataset.confirm;
-
-    if (question && !window.confirm(question)) {
-        event.preventDefault();
-    }
-});
+startCityPicker();
+startConfirmDialogs();
+startBusyForms();
+startFavourites();
+startToasts();
+startRevealOnce();
+document.querySelectorAll('[data-filters]').forEach(startFilterSheet);
+document.querySelectorAll('[data-gallery]').forEach(startGallery);
+document.querySelectorAll('[data-latest]').forEach(startLatestListings);
+document.querySelectorAll('[data-live-search]').forEach(startLiveSearch);
+document.querySelectorAll('[data-near-me]').forEach(startNearMe);
+document.querySelectorAll('[data-photo-picker]').forEach(startPhotoPicker);
+document.querySelectorAll('[data-address-lookup]').forEach(startAddressLookup);

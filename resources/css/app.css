@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+@import './tokens.css';
+@import './base.css' layer(base);
+@import './components.css' layer(components);
+@import './motion.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -6,11 +10,10 @@
 /* The site is light only, so dark: styles in vendor views stay off. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Tailwind utilities such as bg-brand follow the city colour too. */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-
-    --color-brand: #17594a;
-    --color-brand-dark: #0f3f34;
-    --color-brand-light: #e5f0ec;
+    --font-sans: 'Mukta', system-ui, sans-serif;
+    --color-brand: var(--accent);
+    --color-brand-dark: color-mix(in srgb, var(--accent) 82%, black);
+    --color-brand-light: color-mix(in srgb, var(--accent) 12%, white);
 }

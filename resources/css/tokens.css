@@ -1,0 +1,74 @@
+/* Registering --accent as a real colour lets the browser fade it. Browsers
+   without @property still use the variable and simply switch instantly. */
+@property --accent {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #0b6478;
+}
+
+:root {
+    /* Colour */
+    --bg: #f5f8f7;
+    --surface: #ffffff;
+    --ink: #17211e;
+    --ink-soft: #56615d;
+    --line: #dae5e0;
+    --line-strong: #697872;
+    --photo: #e8f3ee;
+    --highlight: #f5b301;
+    --danger: #ba1a1a;
+    --success: #2f6b3a;
+    --success-soft: #e4f5e6;
+    --warning: #9a5b00;
+    --warning-soft: #fff0d6;
+    --brand: #0b6478;
+    --accent: var(--brand);
+    --on-accent: #ffffff;
+
+    /* Type */
+    --font-heading: 'Khand', 'Arial Narrow', sans-serif;
+    --font-body: 'Mukta', system-ui, sans-serif;
+    --text-small: 0.875rem;
+    --text-body: 1rem;
+    --text-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+    --text-h3: clamp(1.25rem, 1.2rem + 0.25vw, 1.5rem);
+    --text-h2: clamp(1.5rem, 1.35rem + 0.7vw, 2rem);
+    --text-h1: clamp(2rem, 1.75rem + 1.2vw, 2.75rem);
+    --text-sign: clamp(3rem, 1.9rem + 4.9vw, 6rem);
+    --text-price: clamp(2.125rem, 1.85rem + 1.2vw, 3rem);
+
+    /* Space */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+    --space-8: 4.5rem;
+
+    /* Shape */
+    --radius: 0.375rem;
+    --radius-card: 0.5rem;
+    --border: 1px solid var(--line);
+    --border-control: 1px solid var(--line-strong);
+    --page: 77rem;
+    --gutter: clamp(1rem, 3vw, 1.5rem);
+
+    /* Motion */
+    --fast: 140ms;
+    --panel: 260ms;
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root[data-city='biratnagar'] {
+    --accent: #2f6b3a;
+}
+
+:root[data-city='kathmandu'] {
+    --accent: #a63a24;
+}
+
+:root[data-city='pokhara'] {
+    --accent: #0b6478;
+}

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\ListingStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Listing;
@@ -19,7 +18,7 @@ class DashboardController extends Controller
         return view('admin.dashboard', [
             'buyersCount' => User::where('role', UserRole::Buyer)->count(),
             'sellersCount' => User::where('role', UserRole::Seller)->count(),
-            'pendingListingsCount' => Listing::where('status', ListingStatus::Pending)->count(),
+            'pendingListingsCount' => Listing::awaitingReview()->count(),
         ]);
     }
 }

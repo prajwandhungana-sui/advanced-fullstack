@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['path'])]
+#[Fillable(['path', 'thumbnail_path'])]
 class ListingImage extends Model
 {
     /** @use HasFactory<ListingImageFactory> */
@@ -24,6 +24,17 @@ class ListingImage extends Model
     protected function url(): Attribute
     {
         return Attribute::get(fn (): string => asset('storage/'.$this->path));
+    }
+
+    /**
+     * The small copy used on listing cards, or the full photo if the browser
+     * could not make one.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function thumbnailUrl(): Attribute
+    {
+        return Attribute::get(fn (): string => asset('storage/'.($this->thumbnail_path ?? $this->path)));
     }
 
     /**
