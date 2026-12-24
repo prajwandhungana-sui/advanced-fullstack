@@ -6,6 +6,9 @@ use App\Enums\ListingStatus;
 use App\Enums\ListingType;
 use Database\Factories\ListingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -75,6 +78,51 @@ class Listing extends Model
     public function favouritedBy(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'favourites')->withTimestamps();
+    }
+
+    /**
+     * Only listings that the public may see.
+     *
+     * @param  Builder<Listing>  $query
+     */
+    #[Scope]
+    protected function approved(Builder $query): void
+    {
+        $query->where('status', ListingStatus::Approved);
+    }
+
+    /**
+     * The price with South Asian digit grouping, such as "Rs 12,50,000".
+     *
+     * @return Attribute<string, never>
+     */
+    protected function formattedPrice(): Attribute
+    {
+        return Attribute::get(function (): string {
+            $price = 'Rs '.preg_replace('/(?<=\d)(?=(\d{2})*\d{3}$)/', ',', (string) $this->price);
+
+            return $this->type === ListingType::Rent ? $price.' per month' : $price;
+        });
+    }
+
+    /**
+     * The category details ready for display, as label and value pairs.
+     *
+     * @return array<string, string>
+     */
+    public function detailRows(): array
+    {
+        $rows = [];
+
+        foreach ($this->category->detailFields() as $key => $field) {
+            $value = $this->details[$key] ?? null;
+
+            if ($value !== null) {
+                $rows[$field['label']] = (string) ($field['options'][$value] ?? $value);
+            }
+        }
+
+        return $rows;
     }
 
     /**

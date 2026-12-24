@@ -23,4 +23,15 @@ class CategoryFactory extends Factory
             'slug' => fn (array $attributes): string => Str::slug($attributes['name']),
         ];
     }
+
+    /**
+     * Indicate that this is the bike category, which has extra fields.
+     */
+    public function bike(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'name' => 'Bike',
+            'slug' => 'bike',
+        ]);
+    }
 }

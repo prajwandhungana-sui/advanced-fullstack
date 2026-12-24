@@ -6,13 +6,11 @@
             all in one place.
         </p>
 
-        @guest
-            <div class="flex flex-wrap gap-3">
-                <a href="{{ route('register') }}" class="rounded-md bg-brand px-4 py-3 font-medium text-white hover:bg-brand-dark">Create an account</a>
-                <a href="{{ route('login') }}" class="rounded-md border border-stone-400 bg-white px-4 py-3 font-medium hover:bg-stone-100">Log in</a>
-            </div>
-        @else
-            <a href="{{ route('dashboard') }}" class="rounded-md bg-brand px-4 py-3 font-medium text-white hover:bg-brand-dark">Go to your dashboard</a>
-        @endguest
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ route('listings.index') }}" class="rounded-md bg-brand px-4 py-3 font-medium text-white hover:bg-brand-dark">Browse listings</a>
+            @guest
+                <a href="{{ route('register') }}" class="rounded-md border border-stone-400 bg-white px-4 py-3 font-medium hover:bg-stone-100">Create an account</a>
+            @endguest
+        </div>
     </section>
 </x-layouts.app>

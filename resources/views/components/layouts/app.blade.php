@@ -16,7 +16,8 @@
             <nav aria-label="Main" class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
                 <a href="{{ route('home') }}" class="text-lg font-semibold text-brand">{{ config('app.name') }}</a>
 
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-x-2">
+                    <a href="{{ route('listings.index') }}" class="rounded-md px-3 py-2 font-medium hover:bg-stone-100">Browse</a>
                     @auth
                         <a href="{{ route('dashboard') }}" class="rounded-md px-3 py-2 font-medium hover:bg-stone-100">Dashboard</a>
                         <form method="POST" action="{{ route('logout') }}">

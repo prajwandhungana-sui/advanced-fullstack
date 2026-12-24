@@ -22,26 +22,7 @@
             <x-field name="email" label="Email" type="email" autocomplete="email" maxlength="255" required />
             <x-field name="phone" label="Mobile number" type="tel" autocomplete="tel" hint="Required for sellers. Buyers only see it after you accept their enquiry." />
 
-            <div class="flex flex-col gap-1">
-                <label for="city_id" class="font-medium">City</label>
-                <select
-                    id="city_id"
-                    name="city_id"
-                    required
-                    @error('city_id') aria-invalid="true" aria-describedby="city_id-error" @enderror
-                    @class([
-                        'w-full rounded-md border bg-white px-3 py-2.5 text-base focus:outline-2 focus:outline-brand',
-                        'border-red-600' => $errors->has('city_id'),
-                        'border-stone-400' => ! $errors->has('city_id'),
-                    ])
-                >
-                    <option value="">Choose a city</option>
-                    @foreach ($cities as $city)
-                        <option value="{{ $city->id }}" @selected((string) old('city_id') === (string) $city->id)>{{ $city->name }}</option>
-                    @endforeach
-                </select>
-                <x-field-error name="city_id" />
-            </div>
+            <x-select name="city_id" label="City" placeholder="Choose a city" :options="$cities->pluck('name', 'id')" required />
 
             <x-field name="password" label="Password" type="password" autocomplete="new-password" hint="At least 8 characters, with a letter and a number." minlength="8" maxlength="72" required />
             <x-field name="password_confirmation" label="Confirm password" type="password" autocomplete="new-password" maxlength="72" required />

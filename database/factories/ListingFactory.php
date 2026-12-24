@@ -35,4 +35,24 @@ class ListingFactory extends Factory
             'status' => ListingStatus::Pending,
         ];
     }
+
+    /**
+     * Indicate that an admin has approved the listing.
+     */
+    public function approved(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => ListingStatus::Approved,
+        ]);
+    }
+
+    /**
+     * Indicate that the item has been sold.
+     */
+    public function sold(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => ListingStatus::Sold,
+        ]);
+    }
 }
