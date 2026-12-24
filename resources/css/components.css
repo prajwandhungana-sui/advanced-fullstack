@@ -51,6 +51,15 @@
     text-underline-offset: 0.2em;
 }
 
+/* A link on its own line needs a full touch target. Links inside a sentence
+   do not. */
+:is(.page, .between) > .text-link:not(.filters__close),
+.row__title a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+}
+
 .skip-link {
     position: absolute;
     inset-inline-start: var(--space-3);
@@ -442,10 +451,11 @@
     outline-offset: 3px;
 }
 
-/* Controls that need JavaScript stay out of the page without it. */
+/* Controls that need JavaScript stay out of the page without it. Marked
+   important, because a layout class such as "grid" would show them again. */
 html:not(.js) .needs-js,
 .js .no-js-only {
-    display: none;
+    display: none !important;
 }
 
 /* ---------- Home sign ---------- */
@@ -1358,4 +1368,42 @@ a.category:hover {
 .swatch {
     block-size: 4rem;
     border: var(--border-control);
+}
+
+/* ---------- Error pages ---------- */
+
+.error-message {
+    display: grid;
+    gap: var(--space-5);
+    justify-items: start;
+    padding-block: var(--space-5);
+}
+
+/* The number on a yellow board, like a painted shop sign. */
+.error-message__code {
+    padding: var(--space-3) var(--space-5) var(--space-2);
+    border-radius: var(--radius-card);
+    background: var(--highlight);
+    color: var(--ink);
+    font: 700 var(--text-sign) / 1 var(--font-heading);
+}
+
+@media (min-width: 48rem) {
+    .error-message {
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        column-gap: var(--space-6);
+        padding-block: var(--space-7);
+    }
+}
+
+/* ---------- Page numbers ---------- */
+
+/* Laravel's own page links are a little too small for a thumb. */
+nav[role='navigation'] :is(a, span[aria-disabled] > span, span[aria-current] > span) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
 }

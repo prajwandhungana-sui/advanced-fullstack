@@ -396,4 +396,34 @@ class ListingControllerTest extends TestCase
             'components' => ['_type' => 'road'],
         ]]])]);
     }
+
+    public function test_rejects_code_with_a_photo_name(): void
+    {
+        // Real files, because a fake one takes its type from its name.
+        $upload = function (string $name, string $content): UploadedFile {
+            $path = tempnam(sys_get_temp_dir(), 'kinbech');
+            file_put_contents($path, $content);
+            $this->beforeApplicationDestroyed(fn () => unlink($path));
+
+            return new UploadedFile($path, $name, 'image/jpeg', test: true);
+        };
+
+        $this->actingAs(User::factory()->seller()->create())
+            ->post(route('seller.listings.store'), $this->bikeInput(['photos' => [
+                $upload('front.jpg', '<?php echo "hello"; ?>'),
+                $upload('drawing.jpg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
+            ]]))
+            ->assertSessionHasErrors(['photos.0', 'photos.1']);
+
+        $this->assertDatabaseEmpty('listings');
+    }
+
+    public function test_photo_is_stored_under_a_new_name(): void
+    {
+        $this->actingAs(User::factory()->seller()->create())
+            ->post(route('seller.listings.store'), $this->bikeInput(['photos' => [$this->photo('../../shell.php.jpg')]]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertMatchesRegularExpression('#^listings/\w{40}\.(jpg|png)$#', ListingImage::sole()->path);
+    }
 }

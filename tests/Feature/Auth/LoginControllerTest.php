@@ -98,4 +98,16 @@ class LoginControllerTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_one_device_cannot_try_a_password_on_many_accounts(): void
+    {
+        for ($attempt = 1; $attempt <= 30; $attempt++) {
+            $this->post(route('login.store'), ['email' => "person{$attempt}@example.com", 'password' => 'password1']);
+        }
+        $user = User::factory()->create();
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+
+        $this->assertGuest();
+    }
 }

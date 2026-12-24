@@ -7,7 +7,7 @@ Last updated: 24 December 2026. Update the status section at the end of every se
 
 ## Read this first
 
-- Sessions 2 to 5 are built. All 174 tests pass.
+- Sessions 2 to 6 are built. All 209 tests pass.
 - The Kinbech design is approved and applied to every page. Build new pages from the existing components.
 - Address lookup has never run against the real OpenCage, because `OPENCAGE_API_KEY` is still empty.
 - Run `php artisan migrate` after pulling. Session 5 added one migration.
@@ -100,6 +100,13 @@ php artisan serve
 
 Then open http://localhost:8000. The seeder adds the three cities, five categories and the admin account. It is safe to run again.
 
+For sample listings and accounts, run `php artisan db:seed --class=SampleDataSeeder`. It can run twice and refuses to run in production. All sample accounts use the password `sample-pass-1`:
+
+| Role | Email |
+|---|---|
+| Seller | seller.biratnagar@example.com, seller.kathmandu@example.com, seller.pokhara@example.com |
+| Buyer | buyer.biratnagar@example.com, buyer.kathmandu@example.com |
+
 Run the tests with `php artisan test`. Format PHP with `vendor/bin/pint --dirty`.
 
 **On the owner's laptop only:** start the database with `..\start-database.bat` (port 3307), and use a VS Code terminal, because `php` elsewhere is XAMPP's PHP 8.0, which is too old.
@@ -114,8 +121,10 @@ Run the tests with `php artisan test`. Format PHP with `vendor/bin/pint --dirty`
 | `app/Services/AddressLookup.php` | OpenCage requests and their cache |
 | `app/Policies` | Who may view, edit or delete |
 | `app/Http/Middleware/EnsureUserHasRole.php` | Blocks pages by role, used as `role:seller` |
+| `app/Http/Middleware/AddSecurityHeaders.php` | Headers that stop other sites framing the pages |
 | `config/marketplace.php` | Category fields, photo limit, admin details, Nepali city names |
 | `resources/views/components` | Reusable Blade components |
+| `resources/views/errors` | Error pages |
 | `resources/css`, `resources/js` | Styles and scripts |
 | `docs/wireframes/index.html` | Flows, wireframes and states for every screen. Open it in a browser |
 
@@ -129,12 +138,12 @@ Run the tests with `php artisan test`. Format PHP with `vendor/bin/pint --dirty`
 | Design | User flows and wireframes | Done and approved |
 | 4. Buyers and admin | Favourites, enquiries, approvals, categories, users | Built and tested. Done |
 | 5. Interactive features | Live search, filters, address lookup, near me, camera | Built and tested. Needs an OpenCage key |
-| 6. Design and security | Remaining page designs, error pages, access checks, sample listings | Not started |
+| 6. Design and security | Remaining page designs, error pages, access checks, sample listings | Built and tested. Not deployed |
 | 7. Finish | Bug fixes, README, final testing, deployment, viva practice | Not started |
 
 ## Where the work stopped
 
-Session 5 and the new design are finished. Session 6 is next: error pages, access checks and sample listings.
+Session 6 is finished. Session 7 is next: bug fixes, README, final testing and deployment. Sessions 2 to 6 are still not committed.
 
 **Good to know**
 
@@ -150,13 +159,19 @@ Session 5 and the new design are finished. Session 6 is next: error pages, acces
 - Change an enquiry's status only through `Enquiry::changeStatusFromPending()`.
 - Public pages use the `approved()` or `visibleToPublic()` scopes, which also hide suspended sellers.
 - `/styleguide` only opens when `APP_ENV=local`. Its pictures are in `public/images`, with the logo and site icon.
+- The 500 page and `errors/4xx` use `layouts/plain`, which must never touch the user, the session or the database. 403 and 404 use the normal layout.
+- 419 and 429 need their own small files, because Laravel's built-in pages for them win over `4xx`.
+- `RouteAccessTest` checks every named route. A new public route must be added to its list.
+- Give every `throttle` a name, as in `throttle:10,1,enquiries`. Without one, a user's limits share a counter.
+- `.needs-js` hides controls that need JavaScript. Use it on every such control.
+- With `APP_DEBUG=true` Laravel shows its own debug page instead of the 500 page.
 - "Post a listing" in the header comes from `postUrl()` in `AppServiceProvider`. Buyers and admins do not get it.
 
 ## What to do next
 
 - [x] Design approved and applied to all pages (Google Stitch design, 24 December)
 - [ ] Get a free key from opencagedata.com, put it in `.env`, and try Find this address with a real address
-- [ ] Commit Session 2, 3, 4 and 5 work, grouped by session
+- [ ] Commit Session 2, 3, 4, 5 and 6 work, grouped by session
 
 ### Session 5
 
@@ -171,9 +186,10 @@ Session 5 and the new design are finished. Session 6 is next: error pages, acces
 ### Sessions 6 and 7
 
 - [x] Apply the design to the remaining pages
-- [ ] 403, 404 and 500 pages
-- [ ] Test at 360, 768 and 1280px, by keyboard only, with reduced motion, and without JavaScript
-- [ ] Security checks and sample listings
+- [x] 403, 404 and 500 pages
+- [x] Test at 360, 768 and 1280px, by keyboard only, with reduced motion, and without JavaScript
+- [x] Security checks and sample listings
+- [ ] Try the site on a real phone
 - [ ] README, final testing and deployment
 
 ## Decisions already made
@@ -215,6 +231,8 @@ Inspired by Nepali painted shop signboards: bold condensed headings, flat strong
 
 ## Deployment notes
 
+- Check that `.env` cannot be opened in a browser on the live site.
+- Set PHP's `post_max_size` to 12M or more if the server allows it. Five 2 MB photos sent without JavaScript need it.
 - Check the server has PHP 8.3 or newer before the first deployment.
 - On the server, set `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_PATH=/~username/coursework` and `SESSION_SECURE_COOKIE=true`.
 - Run `php artisan storage:link` once, or photos will not show.

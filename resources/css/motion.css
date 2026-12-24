@@ -81,6 +81,12 @@
                 transform var(--panel) var(--ease),
                 visibility var(--panel);
         }
+
+        /* Visible at once when opening, because a hidden panel cannot take
+           the keyboard focus. */
+        .js .filters.is-open {
+            transition: transform var(--panel) var(--ease);
+        }
     }
 
     /* Page changes: a photo with the same name on both pages grows from the

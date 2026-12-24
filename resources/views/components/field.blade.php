@@ -3,6 +3,8 @@
 @php
     $key = str_replace(['[', ']'], ['.', ''], $name);
     $id = str_replace('.', '-', $key);
+    // A changed form can send a list instead of text, which cannot be shown again.
+    $current = is_array(old($key)) ? $value : old($key, $value);
     $describedBy = collect([
         $hint ? "{$id}-hint" : null,
         $errors->has($key) ? "{$id}-error" : null,
@@ -23,11 +25,11 @@
     @endif
 
     @if ($type === 'textarea')
-        <textarea {{ $inputAttributes->merge(['rows' => 6]) }}>{{ old($key, $value) }}</textarea>
+        <textarea {{ $inputAttributes->merge(['rows' => 6]) }}>{{ $current }}</textarea>
     @elseif ($type === 'password')
         <input type="password" {{ $inputAttributes }}>
     @else
-        <input type="{{ $type }}" value="{{ old($key, $value) }}" {{ $inputAttributes }}>
+        <input type="{{ $type }}" value="{{ $current }}" {{ $inputAttributes }}>
     @endif
 
     <x-field-error :name="$key" :id="$id" />

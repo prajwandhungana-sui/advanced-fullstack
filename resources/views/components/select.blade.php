@@ -3,7 +3,7 @@
 @php
     $key = str_replace(['[', ']'], ['.', ''], $name);
     $id = str_replace('.', '-', $key);
-    $selected = (string) old($key, $value);
+    $selected = (string) (is_array(old($key)) ? $value : old($key, $value));
 @endphp
 
 <div class="field">

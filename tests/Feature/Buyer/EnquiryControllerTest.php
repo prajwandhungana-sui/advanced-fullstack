@@ -62,7 +62,7 @@ class EnquiryControllerTest extends TestCase
         $this->actingAs($buyer)->post(route('buyer.enquiries.store', Listing::factory()->sold()->create()), ['message' => 'Hello'])
             ->assertSessionHas('error', 'This listing no longer takes enquiries.');
         $this->actingAs($buyer)->post(route('buyer.enquiries.store', Listing::factory()->create()), ['message' => 'Hello'])
-            ->assertForbidden();
+            ->assertNotFound();
 
         $this->assertDatabaseEmpty('enquiries');
     }
@@ -127,5 +127,16 @@ class EnquiryControllerTest extends TestCase
         $response = $this->actingAs($enquiry->buyer)->get(route('buyer.enquiries.index'));
 
         $response->assertOk()->assertDontSee($listing->seller->phone);
+    }
+
+    public function test_buyer_cannot_flood_sellers_with_enquiries(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $listing = Listing::factory()->approved()->create();
+        for ($attempt = 1; $attempt <= 10; $attempt++) {
+            $this->post(route('buyer.enquiries.store', $listing), ['message' => 'Hello'])->assertRedirect();
+        }
+
+        $this->post(route('buyer.enquiries.store', $listing), ['message' => 'Hello'])->assertTooManyRequests();
     }
 }

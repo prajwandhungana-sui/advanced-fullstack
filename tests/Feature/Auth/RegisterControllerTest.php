@@ -145,4 +145,22 @@ class RegisterControllerTest extends TestCase
 
         $response->assertRedirect(route('listings.show', $listing));
     }
+
+    public function test_signup_is_refused_after_ten_tries_in_a_minute(): void
+    {
+        for ($attempt = 1; $attempt <= 10; $attempt++) {
+            $this->post(route('register.store'))->assertRedirect();
+        }
+
+        $this->post(route('register.store'))->assertTooManyRequests()->assertSee('Too many tries');
+    }
+
+    public function test_form_opens_again_after_receiving_lists_instead_of_text(): void
+    {
+        $this->from(route('register'))
+            ->post(route('register.store'), ['name' => ['a'], 'email' => ['b'], 'phone' => ['c'], 'city_id' => ['d'], 'role' => ['e']])
+            ->assertRedirect(route('register'));
+
+        $this->get(route('register'))->assertOk()->assertSee('The name field must be a string.');
+    }
 }

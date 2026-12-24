@@ -3,8 +3,10 @@ const THUMBNAIL = { maxSide: 480, quality: 0.7 };
 
 /**
  * Resize a photo in the browser so it uploads quickly on a phone connection,
- * and make the small copy that listing cards use. If the photo cannot be read,
- * the original file is kept and the server checks it as usual.
+ * and make the small copy that listing cards use. Drawing the photo again also
+ * leaves out its hidden details, such as the GPS position of the seller's home,
+ * so the new copy is used even when the original is smaller. If the photo cannot
+ * be read, the original file is kept and the server checks it as usual.
  */
 export async function shrinkPhoto(file) {
     let bitmap;
@@ -16,10 +18,8 @@ export async function shrinkPhoto(file) {
     }
 
     try {
-        const smaller = await draw(bitmap, PHOTO, file.name);
-
         return {
-            photo: smaller !== null && smaller.size < file.size ? smaller : file,
+            photo: (await draw(bitmap, PHOTO, file.name)) ?? file,
             thumbnail: await draw(bitmap, THUMBNAIL, file.name),
         };
     } finally {

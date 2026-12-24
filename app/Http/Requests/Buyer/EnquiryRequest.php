@@ -2,17 +2,20 @@
 
 namespace App\Http\Requests\Buyer;
 
+use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 
 class EnquiryRequest extends FormRequest
 {
     /**
-     * The route limits this to buyers. They must also be able to see the listing.
+     * The route limits this to buyers. They must also be able to see the
+     * listing. A hidden one looks missing, as it does on its own page.
      */
-    public function authorize(): bool
+    public function authorize(): Response
     {
-        return $this->user()->can('view', $this->route('listing'));
+        return Gate::inspect('view', $this->route('listing'));
     }
 
     /**

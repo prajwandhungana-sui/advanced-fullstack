@@ -43,12 +43,17 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $email = is_string($request->input('email')) ? $request->input('email') : '';
 
-            return Limit::perMinute(5)
-                ->by(Str::transliterate(Str::lower($email).'|'.$request->ip()))
-                ->response(fn (Request $request, array $headers) => redirect()
-                    ->route('login')
-                    ->withInput($request->only('email'))
-                    ->withErrors(['email' => __('auth.throttle', ['seconds' => $headers['Retry-After']])]));
+            $tooManyAttempts = fn (Request $request, array $headers) => redirect()
+                ->route('login')
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => __('auth.throttle', ['seconds' => $headers['Retry-After']])]);
+
+            // The first limit protects one account. The second stops someone
+            // from trying one common password on many accounts.
+            return [
+                Limit::perMinute(5)->by(Str::transliterate(Str::lower($email).'|'.$request->ip()))->response($tooManyAttempts),
+                Limit::perMinute(30)->by('login|'.$request->ip())->response($tooManyAttempts),
+            ];
         });
     }
 
